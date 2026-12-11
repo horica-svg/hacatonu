@@ -199,6 +199,59 @@ pub fn render_check(d: &Diagnostics, findings: &[Finding]) -> String {
     let _ = writeln!(out, "  {battery}");
     let _ = writeln!(out);
 
+    let e = &d.events;
+    let count = |c: Option<u32>| c.map_or_else(|| UNKNOWN.to_string(), |n| n.to_string());
+    let _ = writeln!(out, "Stabilitate (ultimele {} de zile)", e.window_days);
+    let last = match (e.last_bugcheck_at, &e.last_bugcheck_code) {
+        (Some(at), Some(code)) => format!(" (ultimul: {}, cod {code})", at.format("%d.%m.%Y")),
+        (Some(at), None) => format!(" (ultimul: {})", at.format("%d.%m.%Y")),
+        _ => String::new(),
+    };
+    let _ = writeln!(
+        out,
+        "  Blue screen:                {}{last}",
+        count(e.bugchecks)
+    );
+    let _ = writeln!(
+        out,
+        "  Opriri neașteptate:         {}",
+        count(e.unexpected_shutdowns)
+    );
+    let _ = writeln!(
+        out,
+        "  Procesor încetinit:         {}",
+        count(e.firmware_throttling)
+    );
+    let _ = writeln!(
+        out,
+        "  Erori hardware:             {}",
+        count(e.hardware_errors)
+    );
+    let _ = writeln!(
+        out,
+        "  Erori disc / fișiere:       {}",
+        count(e.disk_errors)
+    );
+    let _ = writeln!(out);
+
+    let _ = writeln!(out, "Temperatură");
+    match d.thermal.as_ref().and_then(|t| t.hottest().map(|h| (t, h))) {
+        None => {
+            let _ = writeln!(out, "  {UNKNOWN}");
+        }
+        Some((thermal, hottest)) => {
+            let limiting = thermal.limiting().count();
+            let _ = writeln!(
+                out,
+                "  Maximă acum: {:.0} °C (zona {}), încetinire termică acum: {}",
+                hottest.celsius,
+                hottest.name,
+                if limiting > 0 { "da" } else { "nu" }
+            );
+        }
+    }
+    let _ = writeln!(out);
+
     if !d.processes.by_memory.is_empty() {
         let _ = writeln!(out, "Procese care folosesc cea mai multă memorie");
         for p in &d.processes.by_memory {

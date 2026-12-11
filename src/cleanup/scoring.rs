@@ -178,10 +178,13 @@ mod tests {
     }
 
     #[test]
-    fn default_weights_need_all_four_signals_for_safe() {
-        // 40 + 20 + 15 = 75: review, not safe.
+    fn old_temp_file_in_known_location_is_safe_by_default() {
+        // 40 + 20 + 15 = 75: exactly safe_min, so safe.
         let r = s(&facts("setup.log", Some(".log"), 120, true));
-        assert_eq!((r.points, r.class), (75, Class::Review));
+        assert_eq!((r.points, r.class), (75, Class::Safe));
+        // 40 + 15 + 10 = 65 without a temp extension: review.
+        let r = s(&facts("a8f3k2q9z7x1w4m6", None, 120, true));
+        assert_eq!((r.points, r.class), (65, Class::Review));
         // 40 + 20 = 60: review.
         let r = s(&facts("setup.log", Some(".log"), 1, true));
         assert_eq!((r.points, r.class), (60, Class::Review));

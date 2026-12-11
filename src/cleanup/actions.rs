@@ -232,11 +232,11 @@ mod tests {
     const GENERATED: &str = "a8f3k2q9z7x1w4m6";
 
     /// Temp folder with one safe file (all four signals, using a "now" in
-    /// the future so the file counts as old) and one review file.
+    /// the future so the file counts as old) and one review file (40 + 15).
     fn setup() -> (tempfile::TempDir, Allowlist, Plan) {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join(format!("{GENERATED}.tmp")), b"0123456789").unwrap();
-        std::fs::write(dir.path().join("setup.log"), b"abc").unwrap();
+        std::fs::write(dir.path().join("notes.txt"), b"abc").unwrap();
         let allowlist = Allowlist::new(
             vec![ScanRoot {
                 path: dir.path().to_path_buf(),

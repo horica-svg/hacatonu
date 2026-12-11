@@ -74,6 +74,8 @@ pub fn evaluate(d: &Diagnostics, t: &Thresholds) -> Vec<Finding> {
     findings.extend(startup_rule(d, t));
     findings.extend(storage_rules(d));
     findings.extend(battery_rule(d, t));
+    findings.extend(stability_rules(d, t));
+    findings.extend(thermal_rules(d, t));
     findings.sort_by_key(|f| std::cmp::Reverse(f.severity));
     findings
 }
@@ -301,6 +303,131 @@ fn battery_rule(d: &Diagnostics, t: &Thresholds) -> Option<Finding> {
     Some(finding)
 }
 
+fn stability_rules(d: &Diagnostics, t: &Thresholds) -> Vec<Finding> {
+    let e = &d.events;
+    let days = e.window_days;
+    let mut out = Vec::new();
+
+    if let Some(count) = e.bugchecks {
+        let finding = if count >= t.bsod_warning_count {
+            let last = match (e.last_bugcheck_at, &e.last_bugcheck_code) {
+                (Some(at), Some(code)) => {
+                    format!(" Ultimul: {}, cod {code}.", at.format("%d.%m.%Y %H:%M"))
+                }
+                (Some(at), None) => format!(" Ultimul: {}.", at.format("%d.%m.%Y %H:%M")),
+                (None, Some(code)) => format!(" Codul ultimului: {code}."),
+                (None, None) => String::new(),
+            };
+            let severity = if count >= t.bsod_critical_count {
+                Severity::Critical
+            } else {
+                Severity::Warning
+            };
+            let title = if severity == Severity::Critical {
+                "Blue screen repetat"
+            } else {
+                "Laptopul a avut un blue screen"
+            };
+            Finding::new("bsod", severity, title)
+                .explain(format!(
+                    "Windows s-a blocat cu ecran albastru de {count} ori în ultimele {days} de                      zile.{last} Cauza este de obicei un driver, o actualizare sau o problemă                      hardware."
+                ))
+                .act(
+                    "Salvează des și păstrează documentele în OneDrive. Instalează actualizările                      Windows și HP (HP Support Assistant / HP Image Assistant). Dacă se repetă,                      contactează IT și spune codul de mai sus.",
+                )
+        } else {
+            Finding::new("bsod", Severity::Ok, "Stabilitate")
+                .explain(format!("Niciun blue screen în ultimele {days} de zile."))
+        };
+        out.push(finding);
+    }
+
+    if let Some(count) = e
+        .unexpected_shutdowns
+        .filter(|&c| c >= t.unexpected_shutdown_warning_count)
+    {
+        out.push(
+            Finding::new("shutdowns", Severity::Warning, "Opriri neașteptate")
+                .explain(format!(
+                    "Laptopul s-a închis brusc, fără închiderea normală a Windows, de {count} ori                      în ultimele {days} de zile (blocaje, baterie descărcată complet sau butonul                      de pornire ținut apăsat)."
+                ))
+                .act(
+                    "Nu ține apăsat butonul de pornire decât dacă laptopul nu mai răspunde deloc                      și nu lăsa bateria să se descarce complet. Dacă se întâmplă singur,                      contactează IT.",
+                ),
+        );
+    }
+
+    if let Some(count) = e.hardware_errors.filter(|&c| c > 0) {
+        out.push(
+            Finding::new("hardware_errors", Severity::Warning, "Erori hardware raportate")
+                .explain(format!(
+                    "Windows a înregistrat {count} erori hardware (procesor, memorie sau                      componente interne) în ultimele {days} de zile."
+                ))
+                .act("Contactează IT pentru o verificare hardware.")
+        );
+    }
+
+    if let Some(count) = e.disk_errors.filter(|&c| c > 0) {
+        out.push(
+            Finding::new("disk_errors", Severity::Warning, "Erori de citire/scriere pe disc")
+                .explain(format!(
+                    "Windows a înregistrat {count} erori ale discului sau ale sistemului de                      fișiere în ultimele {days} de zile. Pot fi primul semn că discul cedează."
+                ))
+                .act(
+                    "Asigură-te că documentele sunt salvate în OneDrive și contactează IT.",
+                ),
+        );
+    }
+
+    if let Some(count) = e.firmware_throttling.filter(|&c| c > 0) {
+        out.push(
+            Finding::new("throttling", Severity::Info, "Procesorul a fost încetinit")
+                .explain(format!(
+                    "De {count} ori în ultimele {days} de zile, procesorul a fost încetinit de                      laptop, de obicei din cauza căldurii sau a unui încărcător prea slab."
+                ))
+                .act(
+                    "Folosește încărcătorul original HP și ține laptopul pe o suprafață tare, cu                      gurile de aerisire libere.",
+                ),
+        );
+    }
+    out
+}
+
+fn thermal_rules(d: &Diagnostics, t: &Thresholds) -> Vec<Finding> {
+    let Some(thermal) = &d.thermal else {
+        return Vec::new();
+    };
+    let Some(hottest) = thermal.hottest() else {
+        return Vec::new();
+    };
+    let limiting: Vec<_> = thermal.limiting().map(|z| z.name.as_str()).collect();
+    let too_hot = hottest.celsius >= t.temperature_warning_celsius;
+    let reading = format!(
+        "Cea mai mare temperatură măsurată acum: {:.0} °C (zona {}).",
+        hottest.celsius, hottest.name
+    );
+    if !too_hot && limiting.is_empty() {
+        return vec![Finding::new("temperature", Severity::Ok, "Temperatură").explain(reading)];
+    }
+    let mut explanation = reading;
+    if too_hot {
+        explanation.push_str(" Este o temperatură foarte mare pentru un laptop.");
+    }
+    if !limiting.is_empty() {
+        explanation.push_str(&format!(
+            " Laptopul se încetinește chiar acum ca să se răcească (zonele: {}).",
+            limiting.join(", ")
+        ));
+    }
+    vec![
+        Finding::new("temperature", Severity::Warning, "Laptopul este prea cald")
+            .explain(explanation)
+            .act(
+                "Ține laptopul pe o suprafață tare (nu pe pat sau pe genunchi), cu gurile de                  aerisire libere, și închide aplicațiile grele. Dacă ventilatorul este foarte                  zgomotos sau laptopul se încălzește des, contactează IT pentru curățare.",
+            ),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -475,6 +602,70 @@ mod tests {
         let mut d = healthy();
         d.battery.full_charge_capacity_mwh = Some(29_000); // 42 % wear
         assert_eq!(find(&eval(&d), "battery").severity, Severity::Info);
+    }
+
+    #[test]
+    fn blue_screens_warn_then_become_critical() {
+        let mut d = healthy();
+        d.events.window_days = 30;
+        d.events.bugchecks = Some(0);
+        assert_eq!(find(&eval(&d), "bsod").severity, Severity::Ok);
+        d.events.bugchecks = Some(1);
+        d.events.last_bugcheck_code = Some("0x0000009f".into());
+        let r = eval(&d);
+        let f = find(&r, "bsod");
+        assert_eq!(f.severity, Severity::Warning);
+        assert!(f.explanation.contains("0x0000009f"));
+        d.events.bugchecks = Some(3);
+        assert_eq!(find(&eval(&d), "bsod").severity, Severity::Critical);
+    }
+
+    #[test]
+    fn event_counts_below_threshold_stay_silent() {
+        let mut d = healthy();
+        d.events.unexpected_shutdowns = Some(2);
+        d.events.hardware_errors = Some(0);
+        d.events.disk_errors = Some(0);
+        d.events.firmware_throttling = Some(0);
+        let ids: Vec<_> = eval(&d).into_iter().map(|f| f.id).collect();
+        for id in ["shutdowns", "hardware_errors", "disk_errors", "throttling"] {
+            assert!(!ids.iter().any(|i| i == id), "{id}");
+        }
+        d.events.unexpected_shutdowns = Some(3);
+        d.events.hardware_errors = Some(1);
+        d.events.disk_errors = Some(4);
+        d.events.firmware_throttling = Some(12);
+        let r = eval(&d);
+        assert_eq!(find(&r, "shutdowns").severity, Severity::Warning);
+        assert_eq!(find(&r, "hardware_errors").severity, Severity::Warning);
+        assert_eq!(find(&r, "disk_errors").severity, Severity::Warning);
+        assert_eq!(find(&r, "throttling").severity, Severity::Info);
+    }
+
+    #[test]
+    fn temperature_rules() {
+        use crate::monitor::thermal::{ThermalInfo, ThermalZone};
+        let zone = |c: f64, limit: u32| ThermalZone {
+            name: "CPUZ".into(),
+            celsius: c,
+            passive_limit_percent: Some(limit),
+        };
+        let mut d = healthy();
+        d.thermal = Some(ThermalInfo {
+            zones: vec![zone(91.0, 100)],
+        });
+        assert_eq!(find(&eval(&d), "temperature").severity, Severity::Ok);
+        d.thermal = Some(ThermalInfo {
+            zones: vec![zone(96.0, 100)],
+        });
+        assert_eq!(find(&eval(&d), "temperature").severity, Severity::Warning);
+        d.thermal = Some(ThermalInfo {
+            zones: vec![zone(80.0, 60)],
+        });
+        let r = eval(&d);
+        let f = find(&r, "temperature");
+        assert_eq!(f.severity, Severity::Warning);
+        assert!(f.explanation.contains("încetinește"));
     }
 
     #[test]
