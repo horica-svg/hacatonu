@@ -12,6 +12,7 @@ use laptopcare::cleanup::{self, actions};
 use laptopcare::cli::{Cli, Command};
 use laptopcare::config::{self, Config, ConfigSource};
 use laptopcare::paths::Allowlist;
+use laptopcare::reminder::{self, RemindAction};
 use laptopcare::{monitor, report, rules};
 
 /// The exact word the user must type to confirm a cleanup.
@@ -48,6 +49,16 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             all,
             json,
         } => return cleanup(&config, apply, yes, &paths, all, json),
+        Command::Remind { snooze, test } => {
+            let action = if test {
+                RemindAction::Test
+            } else if snooze {
+                RemindAction::Snooze
+            } else {
+                RemindAction::Check
+            };
+            println!("{}", reminder::run(&config, action)?);
+        }
     }
     Ok(ExitCode::SUCCESS)
 }

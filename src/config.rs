@@ -17,6 +17,21 @@ pub const CONFIG_FILE_NAME: &str = "config.toml";
 pub struct Config {
     pub thresholds: Thresholds,
     pub scoring: Scoring,
+    pub reminder: Reminder,
+}
+
+/// Reboot reminder settings (`reminder.rs`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Reminder {
+    /// Minimum hours between two reminders (snooze is always 2 hours).
+    pub interval_hours: i64,
+}
+
+impl Default for Reminder {
+    fn default() -> Self {
+        Self { interval_hours: 4 }
+    }
 }
 
 /// Limits used by the rules engine (`rules.rs`).
@@ -169,6 +184,9 @@ impl Config {
                 bail!("extensia „{ext}” trebuie să înceapă cu punct, de exemplu „.tmp”");
             }
         }
+        if !(1..=168).contains(&self.reminder.interval_hours) {
+            bail!("reminder.interval_hours trebuie să fie între 1 și 168");
+        }
         // A temp extension must not override the built-in exclusions.
         if let Some(ext) = s
             .temp_extensions
@@ -307,6 +325,14 @@ mod tests {
         ] {
             assert!(Config::from_toml_str(text).is_err(), "accepted: {text}");
         }
+    }
+
+    #[test]
+    fn reminder_interval() {
+        assert_eq!(Config::default().reminder.interval_hours, 4);
+        let c = Config::from_toml_str("[reminder]\ninterval_hours = 8\n").unwrap();
+        assert_eq!(c.reminder.interval_hours, 8);
+        assert!(Config::from_toml_str("[reminder]\ninterval_hours = 0\n").is_err());
     }
 
     #[test]

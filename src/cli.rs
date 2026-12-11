@@ -45,4 +45,13 @@ pub enum Command {
         #[arg(long, value_name = "FIȘIER")]
         json: Option<PathBuf>,
     },
+    /// Amintește repornirea laptopului când este nevoie. Nu repornește niciodată singur.
+    Remind {
+        /// Amână următorul memento cu 2 ore.
+        #[arg(long, conflicts_with = "test")]
+        snooze: bool,
+        /// Afișează notificarea acum, pentru a verifica dacă apare.
+        #[arg(long)]
+        test: bool,
+    },
 }
