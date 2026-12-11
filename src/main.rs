@@ -34,7 +34,7 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
     match cli.command {
         Command::Check { json } => {
             println!("Verific laptopul, durează câteva secunde...\n");
-            let diagnostics = monitor::collect_all();
+            let diagnostics = monitor::collect_all(config.thresholds.event_window_days);
             let findings = rules::evaluate(&diagnostics, &config.thresholds);
             print!("{}", report::render_check(&diagnostics, &findings));
             if let Some(path) = json {

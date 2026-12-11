@@ -15,7 +15,7 @@ All messages shown to employees are in Romanian.
 
 | Command | What it does |
 |---|---|
-| `laptopcare check` | Checks RAM, free disk space, disk health, battery wear, uptime, pending Windows updates and startup programs, and explains in plain Romanian what to do. |
+| `laptopcare check` | Checks RAM, free disk space, disk health, battery wear, uptime, pending Windows updates, startup programs, recent blue screens and system errors, and temperature, and explains in plain Romanian what to do. |
 | `laptopcare cleanup` | Looks for temporary files that can be removed and shows how much space they take. **Changes nothing** (simulation). |
 | `laptopcare cleanup --apply` | Moves only the files marked *sigur* (safe) to the **Recycle Bin**, after you type `DA`. |
 | `laptopcare remind` | Shows a notification asking for a restart when one is needed. Never restarts by itself. |
@@ -35,6 +35,11 @@ LaptopCare citește doar informații tehnice despre laptop, local, pe laptop:
 - capacitatea inițială și capacitatea actuală a bateriei (din `powercfg /batteryreport`);
 - numele și consumul de memorie/procesor ale celor mai active 5 programe;
 - lista programelor care pornesc automat (nume și comandă de pornire);
+- din jurnalul de sistem Windows (System), pe ultimele 30 de zile, doar
+  **numărul** de: blue screen-uri, opriri neașteptate, încetiniri ale
+  procesorului, erori hardware și erori de disc, plus data și codul de eroare
+  ale ultimului blue screen. Textul evenimentelor nu este citit;
+- temperatura curentă a zonelor termice ale laptopului;
 - pentru curățare: doar **numele, calea, extensia, mărimea și data modificării**
   fișierelor din folderele temporare permise.
 
@@ -101,6 +106,17 @@ Prints a Romanian summary and a list of findings, each with a severity
 | More than 5 enabled startup programs (programs disabled in Task Manager are not counted) | info |
 | Disk reported as failing or predicted to fail | critical |
 | Battery wear above 40 % | info |
+| Blue screens in the last 30 days: 1 or more / 3 or more (shows date and stop code of the last one) | warning / critical |
+| 3 or more unexpected shutdowns in the last 30 days (Kernel-Power 41) | warning |
+| Hardware errors (WHEA) or disk / file-system errors in the last 30 days | warning |
+| CPU slowed down by firmware in the last 30 days (Kernel-Processor-Power 37, usually heat or a weak charger) | info |
+| Hottest thermal zone at 95 °C or more, or the laptop slowing itself down to cool right now | warning |
+
+Temperature is a snapshot taken during the check. Modern laptop CPUs reach
+about 90 °C under moderate load without any problem (observed on the test
+laptop at ~30 % CPU), so the default threshold is 95 °C. The laptop actively
+throttling itself is reported regardless of the threshold.
+Event log counts and temperatures need no administrator rights.
 
 `--json` writes every measurement and finding (machine-readable, for IT).
 Unknown values are `null` in JSON.

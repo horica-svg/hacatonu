@@ -33,6 +33,10 @@ Library crate (`src/lib.rs`) + thin binary (`src/main.rs`), so integration tests
 can call the cleanup pipeline directly. Module layout follows the brief:
 `cli`, `config`, `monitor/{system,disk,battery,processes,startup,updates}`,
 `rules`, `cleanup/{scanner,scoring,actions}`, `entropy`, `reminder`, `report`.
+Added after phase 4: `monitor/events.rs` (blue screens, unexpected
+shutdowns, firmware throttling, WHEA and disk errors from the System event
+log; counts, last date and stop code only) and `monitor/thermal.rs`
+(ACPI thermal zones via performance counters, readable without admin).
 Extra internal helpers: `monitor/powershell.rs` (run PowerShell with timeout,
 no window), `paths.rs` (AppData locations, allowlist and safety guard).
 A second binary, `src/bin/laptopcare-remind.rs`, is a windowless (GUI

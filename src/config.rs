@@ -50,6 +50,19 @@ pub struct Thresholds {
     pub startup_items_info_count: usize,
     /// Battery wear (percent) above which an info finding is raised.
     pub battery_wear_info_percent: f64,
+    /// How many days of the System event log are examined.
+    pub event_window_days: u32,
+    /// Blue screens in the window from which a warning is raised.
+    pub bsod_warning_count: u32,
+    /// Blue screens in the window from which the finding becomes critical.
+    pub bsod_critical_count: u32,
+    /// Unexpected shutdowns in the window from which a warning is raised.
+    pub unexpected_shutdown_warning_count: u32,
+    /// Hottest thermal zone (°C) from which a warning is raised. Modern
+    /// laptop CPUs routinely reach ~90 °C under moderate load without
+    /// throttling, so the default is 95 °C; active thermal limiting is
+    /// always reported regardless of this value.
+    pub temperature_warning_celsius: f64,
 }
 
 impl Default for Thresholds {
@@ -61,6 +74,11 @@ impl Default for Thresholds {
             uptime_warning_days: 7,
             startup_items_info_count: 5,
             battery_wear_info_percent: 40.0,
+            event_window_days: 30,
+            bsod_warning_count: 1,
+            bsod_critical_count: 3,
+            unexpected_shutdown_warning_count: 3,
+            temperature_warning_celsius: 95.0,
         }
     }
 }
@@ -156,6 +174,18 @@ impl Config {
         }
         if t.disk_critical_free_percent > t.disk_warning_free_percent {
             bail!("thresholds.disk_critical_free_percent nu poate fi mai mare decât disk_warning_free_percent");
+        }
+        if !(1..=365).contains(&t.event_window_days) {
+            bail!("thresholds.event_window_days trebuie să fie între 1 și 365");
+        }
+        if t.bsod_warning_count == 0 || t.unexpected_shutdown_warning_count == 0 {
+            bail!("pragurile pentru blue screen și opriri neașteptate trebuie să fie cel puțin 1");
+        }
+        if t.bsod_critical_count < t.bsod_warning_count {
+            bail!("thresholds.bsod_critical_count nu poate fi mai mic decât bsod_warning_count");
+        }
+        if !(30.0..=150.0).contains(&t.temperature_warning_celsius) {
+            bail!("thresholds.temperature_warning_celsius trebuie să fie între 30 și 150");
         }
         let s = &self.scoring;
         for (name, value) in [
@@ -339,6 +369,25 @@ mod tests {
     fn example_file_matches_defaults() {
         let text = include_str!("../config.example.toml");
         assert_eq!(Config::from_toml_str(text).unwrap(), Config::default());
+    }
+
+    #[test]
+    fn health_event_thresholds() {
+        let t = Config::default().thresholds;
+        assert_eq!(
+            (
+                t.event_window_days,
+                t.bsod_warning_count,
+                t.bsod_critical_count
+            ),
+            (30, 1, 3)
+        );
+        assert!(Config::from_toml_str("[thresholds]\nbsod_warning_count = 0\n").is_err());
+        assert!(Config::from_toml_str("[thresholds]\nbsod_critical_count = 0\n").is_err());
+        assert!(Config::from_toml_str("[thresholds]\nevent_window_days = 0\n").is_err());
+        assert!(
+            Config::from_toml_str("[thresholds]\ntemperature_warning_celsius = 200\n").is_err()
+        );
     }
 
     #[test]

@@ -26,6 +26,8 @@ fn healthy_fixture_has_only_ok_findings() {
         "startup",
         "storage:0",
         "battery",
+        "bsod",
+        "temperature",
     ] {
         assert_eq!(severity_of(&findings, id), Some(Severity::Ok), "{id}");
     }
@@ -49,6 +51,21 @@ fn struggling_fixture_triggers_every_rule() {
         Some(Severity::Critical)
     );
     assert_eq!(severity_of(&findings, "battery"), Some(Severity::Info)); // 47 % wear
+    assert_eq!(severity_of(&findings, "bsod"), Some(Severity::Critical)); // 4 in 30 days
+    assert_eq!(severity_of(&findings, "shutdowns"), Some(Severity::Warning)); // 6
+    assert_eq!(
+        severity_of(&findings, "hardware_errors"),
+        Some(Severity::Warning)
+    );
+    assert_eq!(
+        severity_of(&findings, "disk_errors"),
+        Some(Severity::Warning)
+    );
+    assert_eq!(severity_of(&findings, "throttling"), Some(Severity::Info));
+    assert_eq!(
+        severity_of(&findings, "temperature"),
+        Some(Severity::Warning)
+    ); // 97 °C, limiting
     assert_eq!(overall(&findings), Severity::Critical);
 
     let ram = findings.iter().find(|f| f.id == "ram").unwrap();
@@ -56,6 +73,8 @@ fn struggling_fixture_triggers_every_rule() {
         ram.explanation.contains("chrome.exe"),
         "names the top consumer"
     );
+    let bsod = findings.iter().find(|f| f.id == "bsod").unwrap();
+    assert!(bsod.explanation.contains("0x0000009f") && bsod.explanation.contains("09.12.2026"));
     let startup = findings.iter().find(|f| f.id == "startup").unwrap();
     assert!(startup.explanation.contains("Discord"));
     assert!(
@@ -86,6 +105,13 @@ fn custom_thresholds_change_the_outcome() {
     assert_eq!(severity_of(&findings, "ram"), Some(Severity::Ok));
     assert_eq!(severity_of(&findings, "startup"), Some(Severity::Ok));
     assert_eq!(severity_of(&findings, "battery"), Some(Severity::Ok));
+}
+
+#[test]
+fn one_unexpected_shutdown_is_not_reported() {
+    // The healthy fixture has 1 unexpected shutdown, below the default of 3.
+    let findings = evaluate(&load("healthy"), &Thresholds::default());
+    assert_eq!(severity_of(&findings, "shutdowns"), None);
 }
 
 #[test]

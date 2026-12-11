@@ -14,28 +14,132 @@
     "boot_time": "2026-11-19T09:00:00+02:00"
   },
   "disks": [
-    { "mount_point": "C:\\", "total_bytes": 255000000000, "available_bytes": 10200000000, "removable": false },
-    { "mount_point": "D:\\", "total_bytes": 1000000000000, "available_bytes": 80000000000, "removable": false },
-    { "mount_point": "E:\\", "total_bytes": 32000000000, "available_bytes": 100000, "removable": true }
+    {
+      "mount_point": "C:\\",
+      "total_bytes": 255000000000,
+      "available_bytes": 10200000000,
+      "removable": false
+    },
+    {
+      "mount_point": "D:\\",
+      "total_bytes": 1000000000000,
+      "available_bytes": 80000000000,
+      "removable": false
+    },
+    {
+      "mount_point": "E:\\",
+      "total_bytes": 32000000000,
+      "available_bytes": 100000,
+      "removable": true
+    }
   ],
   "storage_health": [
-    { "name": "WDC PC SN530", "media_type": "SSD", "health_status": "Warning",
-      "operational_status": ["Predictive Failure"], "wear_percent": null, "temperature_celsius": null }
+    {
+      "name": "WDC PC SN530",
+      "media_type": "SSD",
+      "health_status": "Warning",
+      "operational_status": [
+        "Predictive Failure"
+      ],
+      "wear_percent": null,
+      "temperature_celsius": null
+    }
   ],
-  "battery": { "present": true, "design_capacity_mwh": 45000, "full_charge_capacity_mwh": 24000 },
+  "battery": {
+    "present": true,
+    "design_capacity_mwh": 45000,
+    "full_charge_capacity_mwh": 24000
+  },
   "processes": {
-    "by_memory": [ { "name": "Teams.exe", "pid": 4120, "memory_bytes": 1300000000, "cpu_percent": 4.5 } ],
-    "by_cpu": [ { "name": "Teams.exe", "pid": 4120, "memory_bytes": 1300000000, "cpu_percent": 4.5 } ],
-    "top_memory_app": { "name": "chrome.exe", "process_count": 23, "memory_bytes": 2900000000 }
+    "by_memory": [
+      {
+        "name": "Teams.exe",
+        "pid": 4120,
+        "memory_bytes": 1300000000,
+        "cpu_percent": 4.5
+      }
+    ],
+    "by_cpu": [
+      {
+        "name": "Teams.exe",
+        "pid": 4120,
+        "memory_bytes": 1300000000,
+        "cpu_percent": 4.5
+      }
+    ],
+    "top_memory_app": {
+      "name": "chrome.exe",
+      "process_count": 23,
+      "memory_bytes": 2900000000
+    }
   },
   "startup_items": [
-    { "name": "OneDrive", "command": "OneDrive.exe", "source": "HKCU Run", "enabled": true },
-    { "name": "Teams", "command": "Teams.exe", "source": "HKCU Run", "enabled": true },
-    { "name": "Spotify", "command": "Spotify.exe", "source": "HKCU Run", "enabled": true },
-    { "name": "Zoom", "command": "Zoom.exe", "source": "HKCU Run", "enabled": null },
-    { "name": "Skype", "command": "Skype.exe", "source": "HKCU Run", "enabled": true },
-    { "name": "Discord", "command": "Discord.exe", "source": "HKCU Run", "enabled": true },
-    { "name": "Steam", "command": "steam.exe", "source": "HKCU Run", "enabled": false }
+    {
+      "name": "OneDrive",
+      "command": "OneDrive.exe",
+      "source": "HKCU Run",
+      "enabled": true
+    },
+    {
+      "name": "Teams",
+      "command": "Teams.exe",
+      "source": "HKCU Run",
+      "enabled": true
+    },
+    {
+      "name": "Spotify",
+      "command": "Spotify.exe",
+      "source": "HKCU Run",
+      "enabled": true
+    },
+    {
+      "name": "Zoom",
+      "command": "Zoom.exe",
+      "source": "HKCU Run",
+      "enabled": null
+    },
+    {
+      "name": "Skype",
+      "command": "Skype.exe",
+      "source": "HKCU Run",
+      "enabled": true
+    },
+    {
+      "name": "Discord",
+      "command": "Discord.exe",
+      "source": "HKCU Run",
+      "enabled": true
+    },
+    {
+      "name": "Steam",
+      "command": "steam.exe",
+      "source": "HKCU Run",
+      "enabled": false
+    }
   ],
-  "reboot": { "pending": true, "reasons": ["Windows Update: RebootRequired"] }
+  "reboot": {
+    "pending": true,
+    "reasons": [
+      "Windows Update: RebootRequired"
+    ]
+  },
+  "events": {
+    "window_days": 30,
+    "bugchecks": 4,
+    "last_bugcheck_at": "2026-12-09T14:02:11+02:00",
+    "last_bugcheck_code": "0x0000009f",
+    "unexpected_shutdowns": 6,
+    "firmware_throttling": 27,
+    "hardware_errors": 2,
+    "disk_errors": 3
+  },
+  "thermal": {
+    "zones": [
+      {
+        "name": "CPUZ",
+        "celsius": 97.0,
+        "passive_limit_percent": 55
+      }
+    ]
+  }
 }

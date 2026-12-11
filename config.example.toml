@@ -10,6 +10,11 @@ disk_critical_free_percent = 5.0   # free space below this -> critical
 uptime_warning_days = 7            # no restart for longer -> warning
 startup_items_info_count = 5       # more enabled startup items -> info
 battery_wear_info_percent = 40.0   # battery wear above this -> info
+event_window_days = 30             # how many days of the System event log are examined
+bsod_warning_count = 1             # blue screens in the window -> warning
+bsod_critical_count = 3            # blue screens in the window -> critical
+unexpected_shutdown_warning_count = 3   # unexpected shutdowns in the window -> warning
+temperature_warning_celsius = 95.0 # hottest thermal zone at check time -> warning
 
 [scoring]
 # Points added to a file's safety score (each 0-100; the total is capped at 100).
