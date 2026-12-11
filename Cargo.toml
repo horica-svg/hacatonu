@@ -1,0 +1,28 @@
+[package]
+name = "laptopcare"
+version = "0.1.0"
+edition = "2021"
+description = "Health checks and safe cleanup for company Windows laptops"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "laptopcare"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = "0.40"
+toml = "1"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+
+[dev-dependencies]
+tempfile = "3"
