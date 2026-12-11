@@ -37,6 +37,9 @@ Added after phase 4: `monitor/events.rs` (blue screens, unexpected
 shutdowns, firmware throttling, WHEA and disk errors from the System event
 log; counts, last date and stop code only) and `monitor/thermal.rs`
 (ACPI thermal zones via performance counters, readable without admin).
+Desktop app: `gui/` (workspace member `laptopcare-gui`, binary
+`laptopcare-app`), Tauri 2 with a plain HTML/CSS/JS page in `gui/ui/`. Thin
+commands over the library; testable view logic in `gui/src/views.rs`.
 Extra internal helpers: `monitor/powershell.rs` (run PowerShell with timeout,
 no window), `paths.rs` (AppData locations, allowlist and safety guard).
 A second binary, `src/bin/laptopcare-remind.rs`, is a windowless (GUI

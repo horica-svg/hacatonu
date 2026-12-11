@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LaptopCare</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Sari la conținut</a>
+
+  <header class="top">
+    <img src="icon.png" alt="" width="56" height="56">
+    <div>
+      <h1>LaptopCare</h1>
+      <p>Verifică laptopul și păstrează-l rapid, în siguranță.</p>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="panel" aria-labelledby="h-check">
+      <h2 id="h-check"><span class="step" aria-hidden="true">1</span> Starea laptopului</h2>
+      <p>Durează câteva secunde. Nu se modifică nimic.</p>
+      <button type="button" id="btn-check" class="primary">Verifică laptopul</button>
+      <p id="check-status" class="status" role="status" aria-live="polite"></p>
+
+      <div id="check-result" hidden>
+        <p id="overall" class="overall" tabindex="-1"></p>
+        <ul id="findings" class="cards"></ul>
+        <details id="ok-box">
+          <summary>Ce este în regulă (<span id="ok-count">0</span>)</summary>
+          <ul id="ok-list" class="cards"></ul>
+        </details>
+        <details>
+          <summary>Detalii pentru IT</summary>
+          <pre id="it-details"></pre>
+        </details>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-clean">
+      <h2 id="h-clean"><span class="step" aria-hidden="true">2</span> Eliberează spațiu</h2>
+      <p>Caută fișiere temporare vechi. Documentele, Desktopul, Descărcările și OneDrive nu sunt atinse niciodată.</p>
+      <button type="button" id="btn-scan">Caută fișiere inutile</button>
+      <p id="scan-status" class="status" role="status" aria-live="polite"></p>
+
+      <div id="scan-result" hidden>
+        <p id="scan-summary" class="big" tabindex="-1"></p>
+        <ul id="categories" class="plain"></ul>
+        <details id="files-box">
+          <summary>Vezi fișierele</summary>
+          <ul id="files" class="files"></ul>
+        </details>
+        <div id="apply-box">
+          <button type="button" id="btn-apply" class="primary">Mută în Coșul de reciclare…</button>
+          <p class="hint">Fișierele pot fi recuperate oricând din Coșul de reciclare.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-restart">
+      <h2 id="h-restart"><span class="step" aria-hidden="true">3</span> Repornire</h2>
+      <p id="restart-text">Se verifică…</p>
+      <button type="button" id="btn-snooze" hidden>Amintește-mi peste 2 ore</button>
+      <p id="restart-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer>
+    LaptopCare nu citește documentele tale și nu trimite nimic pe internet.
+    Poți mări textul ținând apăsat <kbd>Ctrl</kbd> și apăsând tasta <kbd>+</kbd>.
+  </footer>
+
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <form id="confirm-form">
+      <h2 id="confirm-title">Confirmă mutarea în Coșul de reciclare</h2>
+      <p id="confirm-desc"></p>
+      <label for="confirm-input">Scrie <strong>DA</strong> pentru a continua:</label>
+      <input id="confirm-input" name="confirm" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" aria-describedby="confirm-help">
+      <p id="confirm-help" class="hint">Butonul se activează după ce scrii DA, cu majuscule.</p>
+      <div class="actions">
+        <button type="button" id="btn-cancel">Renunță</button>
+        <button type="submit" id="btn-confirm" class="primary" disabled>Mută în Coș</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

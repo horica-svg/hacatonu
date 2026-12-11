@@ -15,9 +15,6 @@ use laptopcare::paths::Allowlist;
 use laptopcare::reminder::{self, RemindAction};
 use laptopcare::{monitor, report, rules};
 
-/// The exact word the user must type to confirm a cleanup.
-const CONFIRMATION_WORD: &str = "DA";
-
 fn main() -> ExitCode {
     let cli = Cli::parse();
     match run(cli) {
@@ -120,13 +117,14 @@ fn confirm(count: usize, bytes: u64) -> anyhow::Result<bool> {
     }
     print!(
         "Se vor muta {count} fișiere ({}) în Coșul de reciclare.\n\
-         Scrie {CONFIRMATION_WORD} și apasă Enter pentru a continua: ",
-        report::format_bytes(bytes)
+         Scrie {} și apasă Enter pentru a continua: ",
+        report::format_bytes(bytes),
+        actions::CONFIRMATION_WORD
     );
     std::io::stdout().flush()?;
     let mut answer = String::new();
     std::io::stdin().lock().read_line(&mut answer)?;
-    Ok(answer.trim() == CONFIRMATION_WORD)
+    Ok(actions::is_confirmed(&answer))
 }
 
 fn load_config(cli: &Cli) -> anyhow::Result<Config> {
