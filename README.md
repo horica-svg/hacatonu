@@ -137,10 +137,11 @@ Each file gets a safety score:
 | Document, archive, mailbox, password vault or database extension (`.docx .xlsx .pdf .pptx .pst .kdbx .psd .zip` and similar) | excluded completely |
 | Open in another program | skipped |
 
-80–100 is *sigur* (safe), 50–79 *de verificat* (review), below 50 *păstrat*
-(keep). **Only safe files are ever moved.** With the default weights the
-maximum is 85, so a file is safe only when all four signals apply — a
-deliberately cautious start; IT can tune the weights in `config.toml`.
+75–100 is *sigur* (safe), 50–74 *de verificat* (review), below 50 *păstrat*
+(keep). **Only safe files are ever moved.** With the default weights a file
+is safe when it is in one of the locations above, has a temporary-file
+extension and has not been modified for more than 90 days (40 + 20 + 15 = 75).
+Weights and thresholds can be tuned in `config.toml`.
 
 Before each file is moved, LaptopCare checks again that it is inside an
 allowed location and outside Documents/Desktop/Downloads/OneDrive (their real

@@ -106,7 +106,7 @@ impl Default for Scoring {
             generated_name: 10,
             old_after_days: 90,
             entropy_threshold: 3.5,
-            safe_min: 80,
+            safe_min: 75,
             review_min: 50,
             temp_extensions: [".tmp", ".log", ".etl", ".cache", ".dmp"]
                 .map(String::from)
@@ -291,7 +291,7 @@ mod tests {
             ),
             (40, 20, 15, 10)
         );
-        assert_eq!((s.safe_min, s.review_min, s.old_after_days), (80, 50, 90));
+        assert_eq!((s.safe_min, s.review_min, s.old_after_days), (75, 50, 90));
         assert!(s.is_temp_extension(".ETL"));
         assert!(s.is_excluded_extension(".kdbx"));
     }
@@ -303,7 +303,7 @@ mod tests {
         assert_eq!(config.scoring.known_location, 50);
         assert!(config.scoring.is_temp_extension(".bak"));
         assert!(!config.scoring.is_temp_extension(".log"));
-        assert_eq!(config.scoring.safe_min, 80);
+        assert_eq!(config.scoring.safe_min, 75);
     }
 
     #[test]

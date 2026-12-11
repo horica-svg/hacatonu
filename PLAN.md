@@ -88,13 +88,13 @@ failed PowerShell call or an unsupported query is reported as "necunoscut"
 | User document / archive / database extension (`.docx .xlsx .pdf .pptx .pst .kdbx .psd .zip`) | excluded completely |
 | Locked by another process | skipped |
 
-Classes: 80–100 safe, 50–79 review, < 50 keep. Only "safe" is deleted.
+Classes: 75–100 safe, 50–74 review, < 50 keep. Only "safe" is deleted.
 Config may **add** excluded extensions but cannot remove the built-in ones.
 
-**Note on defaults:** the maximum score is 40+20+15+10 = 85, and 40+20+15 = 75
-is below 80, so with the default weights a file is "safe" only when it meets all
-four signals. This is deliberately conservative; IT can tune weights in
-`config.toml` after observing real results.
+**Note on defaults:** the brief started with `safe_min = 80`, but the maximum
+score is 40+20+15+10 = 85 and a real dry run found 0 safe files, so the owner
+lowered `safe_min` to 75: a file in an allowlisted folder with a temp-like
+extension, unmodified for more than 90 days, is safe.
 
 ## Assumptions
 

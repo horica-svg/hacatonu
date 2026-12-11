@@ -72,7 +72,8 @@ fn junction(link: &Path, target: &Path) {
 /// ```text
 /// base/Temp/a8f3k2q9z7x1w4m6.tmp      old + temp ext + generated  -> safe (85)
 /// base/Temp/sub/3f2a...a91.etl        old + temp ext + generated  -> safe (85)
-/// base/Temp/setup.log                 old + temp ext              -> review (75)
+/// base/Temp/old.log                   old + temp ext              -> safe (75)
+/// base/Temp/setup.log                 new + temp ext              -> review (60)
 /// base/Temp/notes.txt                 new                         -> keep (40)
 /// base/Temp/raport.docx, backup.zip   protected                   -> excluded
 /// base/Temp/link -> base/Outside      junction                    -> never followed
@@ -87,7 +88,8 @@ fn layout(base: &Path) {
         3000,
         200 * DAY,
     );
-    write(&temp.join("setup.log"), 2000, 120 * DAY);
+    write(&temp.join("old.log"), 1500, 120 * DAY);
+    write(&temp.join("setup.log"), 2000, DAY);
     write(&temp.join("notes.txt"), 1000, DAY);
     write(&temp.join("raport.docx"), 9000, 400 * DAY);
     write(&temp.join("backup.zip"), 8000, 400 * DAY);
@@ -128,7 +130,8 @@ fn dry_run_scores_files_and_changes_nothing() {
         class_of("3f2a9c1e7b4d4e8a9f610c2b5d7e8a91.etl"),
         Some((Class::Safe, 85))
     );
-    assert_eq!(class_of("setup.log"), Some((Class::Review, 75)));
+    assert_eq!(class_of("old.log"), Some((Class::Safe, 75)));
+    assert_eq!(class_of("setup.log"), Some((Class::Review, 60)));
     assert_eq!(class_of("notes.txt"), Some((Class::Keep, 40)));
     assert_eq!(
         class_of("q1w2e3r4t5y6u7i8.tmp"),
@@ -150,11 +153,11 @@ fn dry_run_scores_files_and_changes_nothing() {
 
     // Totals per category.
     let temp = &plan.totals[&Category::UserTemp];
-    assert_eq!((temp.safe.count, temp.safe.bytes), (2, 7000));
+    assert_eq!((temp.safe.count, temp.safe.bytes), (3, 8500));
     assert_eq!((temp.review.count, temp.review.bytes), (1, 2000));
     assert_eq!((temp.keep.count, temp.keep.bytes), (1, 1000));
     assert_eq!(plan.totals[&Category::UserPath].list_only.count, 1);
-    assert_eq!(plan.safe_total().bytes, 7000);
+    assert_eq!(plan.safe_total().bytes, 8500);
     // Only allowlisted files are deletion candidates.
     assert!(plan
         .safe_items()
@@ -257,8 +260,8 @@ fn binary_dry_run_lists_but_does_not_delete() {
     };
     assert_eq!(class("a8f3k2q9z7x1w4m6.tmp").as_deref(), Some("safe"));
     assert_eq!(class("q1w2e3r4t5y6u7i8.tmp").as_deref(), Some("list_only"));
-    // .dmp in CrashDumps, old, but "app.exe.1234" is not a generated name: review.
-    assert_eq!(class("app.exe.1234.dmp").as_deref(), Some("review"));
+    // .dmp in CrashDumps, old: 40 + 20 + 15 = 75, safe ("app.exe.1234" is not a generated name).
+    assert_eq!(class("app.exe.1234.dmp").as_deref(), Some("safe"));
     // Hash-named update file without extension: 40 + 15 + 10 = 65, review.
     assert_eq!(
         class("c0ffee11deadbeef2468ace013579bdf").as_deref(),

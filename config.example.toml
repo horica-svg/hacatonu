@@ -21,8 +21,9 @@ old_after_days = 90
 entropy_threshold = 3.5            # bits per character, name without extension
 # Classes: score >= safe_min is "safe" (the only class ever deleted),
 # score >= review_min is "review", lower is "keep".
-# With the default weights the maximum is 85, so "safe" requires all four signals.
-safe_min = 80
+# With the default weights a file is "safe" when it is in an allowlisted folder,
+# has a temp extension and is older than old_after_days (40 + 20 + 15 = 75).
+safe_min = 75
 review_min = 50
 temp_extensions = [".tmp", ".log", ".etl", ".cache", ".dmp"]
 # Added to the built-in protected list (documents, archives, mailboxes, password
