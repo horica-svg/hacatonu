@@ -60,6 +60,15 @@ pub fn format_bytes(bytes: u64) -> String {
     }
 }
 
+/// Romanian count of files: "1 fișier", "5 fișiere", "20 de fișiere".
+pub fn count_files(n: usize) -> String {
+    match n {
+        1 => "1 fișier".to_string(),
+        n if n > 0 && (n % 100 == 0 || n % 100 >= 20) => format!("{n} de fișiere"),
+        n => format!("{n} fișiere"),
+    }
+}
+
 /// "3 zile, 4 ore" / "5 ore, 12 minute".
 pub fn format_duration(seconds: u64) -> String {
     let days = seconds / 86_400;
@@ -310,7 +319,7 @@ fn shorten(path: &str, max: usize) -> String {
 }
 
 fn tally(t: Tally) -> String {
-    format!("{} fișiere, {}", t.count, format_bytes(t.bytes))
+    format!("{}, {}", count_files(t.count), format_bytes(t.bytes))
 }
 
 /// Table and totals for `laptopcare cleanup` (dry run).
@@ -346,8 +355,8 @@ pub fn render_cleanup(plan: &Plan, all_rows: bool, user_paths: bool) -> String {
         if rows < plan.items.len() {
             let _ = writeln!(
                 out,
-                "… și încă {} fișiere mai mici (folosește --all pentru lista completă).",
-                plan.items.len() - rows
+                "… și încă {} mai mici (folosește --all pentru lista completă).",
+                count_files(plan.items.len() - rows)
             );
         }
     }
@@ -393,9 +402,9 @@ pub fn render_cleanup(plan: &Plan, all_rows: bool, user_paths: bool) -> String {
     let safe = plan.safe_total();
     let _ = writeln!(
         out,
-        "Spațiu care poate fi eliberat în siguranță: {} ({} fișiere).",
+        "Spațiu care poate fi eliberat în siguranță: {} ({}).",
         format_bytes(safe.bytes),
-        safe.count
+        count_files(safe.count)
     );
     if user_paths {
         let _ = writeln!(
@@ -460,6 +469,26 @@ mod tests {
         assert_eq!(format_bytes(512), "512 B");
         assert_eq!(format_bytes(1536), "1,5 KB");
         assert_eq!(format_bytes(16 * 1024 * 1024 * 1024), "16,0 GB");
+    }
+
+    #[test]
+    fn romanian_file_counts() {
+        let cases = [
+            (0, "0 fișiere"),
+            (1, "1 fișier"),
+            (2, "2 fișiere"),
+            (19, "19 fișiere"),
+            (20, "20 de fișiere"),
+            (101, "101 fișiere"),
+            (119, "119 fișiere"),
+            (120, "120 de fișiere"),
+            (200, "200 de fișiere"),
+            (1003, "1003 fișiere"),
+            (9654, "9654 de fișiere"),
+        ];
+        for (n, expected) in cases {
+            assert_eq!(count_files(n), expected);
+        }
     }
 
     #[test]

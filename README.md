@@ -20,6 +20,30 @@ All messages shown to employees are in Romanian.
 | `laptopcare cleanup --apply` | Moves only the files marked *sigur* (safe) to the **Recycle Bin**, after you type `DA`. |
 | `laptopcare remind` | Shows a notification asking for a restart when one is needed. Never restarts by itself. |
 
+## Desktop app for employees
+
+`laptopcare-app.exe` is a simple window (Romanian) with three big steps:
+**Verifică laptopul**, **Eliberează spațiu** and **Repornire**. It runs exactly
+the same checks and safety rules as the command line: results are shown as
+cards (OK / Info / Atenție / Critic, always with a symbol and text, never
+colour alone), technical details are folded under *Detalii pentru IT*, and
+moving files to the Recycle Bin requires typing `DA` in a confirmation
+dialog. The word is checked again in Rust before anything is moved, and only
+the scan the user saw is applied, once, within 15 minutes.
+
+Accessibility: large text (zoom with Ctrl and +), full keyboard use with a
+visible focus outline, status messages announced to screen readers, buttons
+and the confirmation field exposed through Windows UI Automation (verified
+with UI Automation on Windows 11), high-contrast mode support.
+
+It uses Tauri 2 with WebView2, which ships with Windows 11 and with Edge on
+Windows 10. The page is plain HTML/CSS/JavaScript in `gui/ui/` (no npm, no
+framework) and is embedded in the executable.
+
+```powershell
+cargo build --release -p laptopcare-gui   # -> target\release\laptopcare-app.exe
+```
+
 ## Privacy / Confidențialitate
 
 ### Ce date colectează LaptopCare
@@ -81,6 +105,7 @@ Copy to the laptop, e.g. `C:\Program Files\LaptopCare\`:
 
 - `target\release\laptopcare.exe` — the command-line tool;
 - `target\release\laptopcare-remind.exe` — windowless reminder for Task Scheduler;
+- `target\release\laptopcare-app.exe` — desktop app for employees (build with `cargo build --release --workspace`);
 - optionally `config.toml` (start from `config.example.toml`).
 
 Optionally add the folder to `PATH` so employees can type `laptopcare`.
@@ -264,8 +289,8 @@ Unregister-ScheduledTask -TaskPath '\LaptopCare\' -TaskName 'LaptopCare Reminder
 
 ```powershell
 cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 cargo test --test recycle_bin -- --ignored   # optional: uses the real Recycle Bin with a test file, then restores it
 ```
 

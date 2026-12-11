@@ -17,6 +17,15 @@ use crate::cleanup::scoring::Class;
 use crate::cleanup::{Item, Plan, Tally};
 use crate::paths::Allowlist;
 
+/// The exact word the user must type to confirm a cleanup (CLI and GUI).
+pub const CONFIRMATION_WORD: &str = "DA";
+
+/// True only if the user typed exactly the confirmation word (surrounding
+/// whitespace is ignored; upper case is required).
+pub fn is_confirmed(answer: &str) -> bool {
+    answer.trim() == CONFIRMATION_WORD
+}
+
 /// File name of the cleanup log inside `%LOCALAPPDATA%\LaptopCare`.
 pub const LOG_FILE_NAME: &str = "cleanup-log.jsonl";
 
@@ -252,6 +261,15 @@ mod tests {
 
     fn limits() -> RecycleBinLimits {
         RecycleBinLimits::from_capacity(false, Some(1024 * 1024))
+    }
+
+    #[test]
+    fn confirmation_requires_exactly_da() {
+        assert!(is_confirmed("DA"));
+        assert!(is_confirmed("  DA\r\n"));
+        for no in ["", "da", "Da", "D A", "DA!", "yes", "NU"] {
+            assert!(!is_confirmed(no), "{no:?}");
+        }
     }
 
     #[test]
