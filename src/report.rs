@@ -6,6 +6,9 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use serde::Serialize;
 
+use crate::cleanup::actions::ApplySummary;
+use crate::cleanup::scoring::Class;
+use crate::cleanup::{Plan, Tally};
 use crate::monitor::Diagnostics;
 use crate::rules::{overall, Finding, Severity};
 
@@ -240,6 +243,161 @@ pub fn render_check(d: &Diagnostics, findings: &[Finding]) -> String {
     out
 }
 
+/// Number of rows shown by `cleanup` without `--all`.
+pub const DEFAULT_ROWS: usize = 30;
+
+/// Shortens long paths from the left so the table stays readable.
+fn shorten(path: &str, max: usize) -> String {
+    let count = path.chars().count();
+    if count <= max {
+        return path.to_string();
+    }
+    let tail: String = path.chars().skip(count - (max - 1)).collect();
+    format!("…{tail}")
+}
+
+fn tally(t: Tally) -> String {
+    format!("{} fișiere, {}", t.count, format_bytes(t.bytes))
+}
+
+/// Table and totals for `laptopcare cleanup` (dry run).
+pub fn render_cleanup(plan: &Plan, all_rows: bool, user_paths: bool) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "LaptopCare — curățare (simulare: nu se șterge nimic)");
+    let _ = writeln!(out);
+
+    let rows = if all_rows {
+        plan.items.len()
+    } else {
+        DEFAULT_ROWS.min(plan.items.len())
+    };
+    if plan.items.is_empty() {
+        let _ = writeln!(out, "Nu am găsit fișiere în locațiile verificate.");
+    } else {
+        let _ = writeln!(
+            out,
+            "{:>10}  {:>4}  {:<13} {:<16} Fișier",
+            "Mărime", "Scor", "Clasă", "Categorie"
+        );
+        for item in &plan.items[..rows] {
+            let _ = writeln!(
+                out,
+                "{:>10}  {:>4}  {:<13} {:<16} {}",
+                format_bytes(item.file.size),
+                item.score.points,
+                item.score.class.label(),
+                item.file.category.short_label(),
+                shorten(&item.file.path.display().to_string(), 70)
+            );
+        }
+        if rows < plan.items.len() {
+            let _ = writeln!(
+                out,
+                "… și încă {} fișiere mai mici (folosește --all pentru lista completă).",
+                plan.items.len() - rows
+            );
+        }
+    }
+    let _ = writeln!(out);
+
+    let _ = writeln!(out, "Total pe categorii");
+    for (category, t) in &plan.totals {
+        let _ = writeln!(out, "  {}", category.label());
+        if category.is_cleanable() {
+            let _ = writeln!(out, "    sigur (se poate elibera): {}", tally(t.safe));
+            let _ = writeln!(out, "    de verificat:             {}", tally(t.review));
+            let _ = writeln!(out, "    păstrat:                  {}", tally(t.keep));
+            if t.skipped.count > 0 {
+                let _ = writeln!(out, "    în uz / fără acces:       {}", tally(t.skipped));
+            }
+        } else {
+            let _ = writeln!(out, "    doar listare:             {}", tally(t.list_only));
+        }
+    }
+    if plan.excluded.count > 0 {
+        let _ = writeln!(
+            out,
+            "  Documente, arhive și baze de date (excluse complet): {}",
+            tally(plan.excluded)
+        );
+    }
+    if plan.skipped_links > 0 {
+        let _ = writeln!(
+            out,
+            "  Scurtături / legături ignorate (nu sunt urmate): {}",
+            plan.skipped_links
+        );
+    }
+    if plan.unreadable > 0 {
+        let _ = writeln!(
+            out,
+            "  Elemente care nu au putut fi citite: {}",
+            plan.unreadable
+        );
+    }
+    let _ = writeln!(out);
+
+    let safe = plan.safe_total();
+    let _ = writeln!(
+        out,
+        "Spațiu care poate fi eliberat în siguranță: {} ({} fișiere).",
+        format_bytes(safe.bytes),
+        safe.count
+    );
+    if user_paths {
+        let _ = writeln!(
+            out,
+            "Fișierele din folderele date cu --path sunt doar listate și nu vor fi șterse."
+        );
+    }
+    if safe.count > 0 {
+        let _ = writeln!(
+            out,
+            "Pentru a le muta în Coșul de reciclare, rulează: laptopcare cleanup --apply"
+        );
+    }
+    let review: usize = plan
+        .items
+        .iter()
+        .filter(|i| i.score.class == Class::Review)
+        .count();
+    if review > 0 {
+        let _ = writeln!(
+            out,
+            "Fișierele „de verificat” ({review}) nu sunt șterse automat."
+        );
+    }
+    out
+}
+
+/// Result of `laptopcare cleanup --apply`.
+pub fn render_apply(summary: &ApplySummary) -> String {
+    let mut out = String::new();
+    let _ = writeln!(
+        out,
+        "Mutate în Coșul de reciclare: {}",
+        tally(summary.moved)
+    );
+    if summary.skipped.count > 0 {
+        let _ = writeln!(
+            out,
+            "Sărite (verificare de siguranță): {}",
+            tally(summary.skipped)
+        );
+    }
+    if summary.failed.count > 0 {
+        let _ = writeln!(out, "Nu au putut fi mutate: {}", tally(summary.failed));
+    }
+    if let Some(path) = &summary.log_path {
+        let _ = writeln!(out, "Jurnal: {}", path.display());
+    }
+    let _ = writeln!(
+        out,
+        "Fișierele pot fi recuperate din Coșul de reciclare dacă e nevoie."
+    );
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,6 +414,12 @@ mod tests {
         assert_eq!(format_duration(59), "0 minute");
         assert_eq!(format_duration(3_600 + 60), "1 oră, 1 minut");
         assert_eq!(format_duration(3 * 86_400 + 4 * 3_600), "3 zile, 4 ore");
+    }
+
+    #[test]
+    fn shorten_keeps_the_end() {
+        assert_eq!(shorten("abc", 5), "abc");
+        assert_eq!(shorten("abcdefgh", 5), "…efgh");
     }
 
     #[test]

@@ -27,4 +27,22 @@ pub enum Command {
         #[arg(long, value_name = "FIȘIER")]
         json: Option<PathBuf>,
     },
+    /// Caută fișiere temporare care pot fi eliminate. Implicit nu șterge nimic.
+    Cleanup {
+        /// Mută fișierele marcate „sigur” în Coșul de reciclare (cere confirmare).
+        #[arg(long)]
+        apply: bool,
+        /// Nu mai cere confirmarea „DA” (doar împreună cu --apply).
+        #[arg(long, requires = "apply")]
+        yes: bool,
+        /// Listează și acest folder (doar listare, nu se șterge nimic din el).
+        #[arg(long = "path", value_name = "FOLDER")]
+        paths: Vec<PathBuf>,
+        /// Afișează toate fișierele, nu doar cele mai mari.
+        #[arg(long)]
+        all: bool,
+        /// Scrie lista completă în format JSON în acest fișier.
+        #[arg(long, value_name = "FIȘIER")]
+        json: Option<PathBuf>,
+    },
 }

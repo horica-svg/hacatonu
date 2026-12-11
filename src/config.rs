@@ -16,6 +16,7 @@ pub const CONFIG_FILE_NAME: &str = "config.toml";
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub thresholds: Thresholds,
+    pub scoring: Scoring,
 }
 
 /// Limits used by the rules engine (`rules.rs`).
@@ -49,6 +50,74 @@ impl Default for Thresholds {
     }
 }
 
+/// Extensions that are never cleaned, whatever the configuration says:
+/// user documents, archives, mailboxes, password vaults and databases.
+pub const ALWAYS_EXCLUDED_EXTENSIONS: &[&str] = &[
+    ".docx", ".doc", ".docm", ".xlsx", ".xls", ".xlsm", ".csv", ".pptx", ".ppt", ".pdf", ".odt",
+    ".ods", ".odp", ".rtf", ".vsdx", ".one", ".msg", ".eml", ".pst", ".ost", ".kdbx", ".kdb",
+    ".psd", ".ai", ".zip", ".7z", ".rar", ".tar", ".gz", ".accdb", ".mdb", ".sqlite", ".db",
+];
+
+/// Weights and limits of the cleanup safety score (`cleanup/scoring.rs`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Scoring {
+    /// File is in a known cache or temp location.
+    pub known_location: u32,
+    /// Extension typical of temporary files.
+    pub temp_extension: u32,
+    /// Last modified more than `old_after_days` ago.
+    pub old_file: u32,
+    /// File name looks generated (entropy above `entropy_threshold`).
+    pub generated_name: u32,
+    pub old_after_days: i64,
+    /// Bits per character.
+    pub entropy_threshold: f64,
+    /// Minimum score for "safe" (the only class that is ever deleted).
+    pub safe_min: u32,
+    /// Minimum score for "review".
+    pub review_min: u32,
+    pub temp_extensions: Vec<String>,
+    /// Added to [`ALWAYS_EXCLUDED_EXTENSIONS`]; the built-in list cannot be reduced.
+    pub extra_excluded_extensions: Vec<String>,
+}
+
+impl Default for Scoring {
+    fn default() -> Self {
+        Self {
+            known_location: 40,
+            temp_extension: 20,
+            old_file: 15,
+            generated_name: 10,
+            old_after_days: 90,
+            entropy_threshold: 3.5,
+            safe_min: 80,
+            review_min: 50,
+            temp_extensions: [".tmp", ".log", ".etl", ".cache", ".dmp"]
+                .map(String::from)
+                .to_vec(),
+            extra_excluded_extensions: Vec::new(),
+        }
+    }
+}
+
+impl Scoring {
+    /// True if files with this extension (lower-case, with dot) must be excluded.
+    pub fn is_excluded_extension(&self, ext: &str) -> bool {
+        ALWAYS_EXCLUDED_EXTENSIONS.contains(&ext)
+            || self
+                .extra_excluded_extensions
+                .iter()
+                .any(|e| e.eq_ignore_ascii_case(ext))
+    }
+
+    pub fn is_temp_extension(&self, ext: &str) -> bool {
+        self.temp_extensions
+            .iter()
+            .any(|e| e.eq_ignore_ascii_case(ext))
+    }
+}
+
 impl Config {
     /// Parses and validates configuration text.
     pub fn from_toml_str(text: &str) -> Result<Self> {
@@ -72,6 +141,41 @@ impl Config {
         }
         if t.disk_critical_free_percent > t.disk_warning_free_percent {
             bail!("thresholds.disk_critical_free_percent nu poate fi mai mare decât disk_warning_free_percent");
+        }
+        let s = &self.scoring;
+        for (name, value) in [
+            ("known_location", s.known_location),
+            ("temp_extension", s.temp_extension),
+            ("old_file", s.old_file),
+            ("generated_name", s.generated_name),
+            ("safe_min", s.safe_min),
+            ("review_min", s.review_min),
+        ] {
+            if value > 100 {
+                bail!("scoring.{name} trebuie să fie între 0 și 100 (valoare: {value})");
+            }
+        }
+        if s.review_min >= s.safe_min {
+            bail!("scoring.review_min trebuie să fie mai mic decât scoring.safe_min");
+        }
+        if s.old_after_days < 1 {
+            bail!("scoring.old_after_days trebuie să fie cel puțin 1");
+        }
+        if !(0.0..=32.0).contains(&s.entropy_threshold) {
+            bail!("scoring.entropy_threshold trebuie să fie între 0 și 32");
+        }
+        for ext in s.temp_extensions.iter().chain(&s.extra_excluded_extensions) {
+            if !ext.starts_with('.') || ext.len() < 2 {
+                bail!("extensia „{ext}” trebuie să înceapă cu punct, de exemplu „.tmp”");
+            }
+        }
+        // A temp extension must not override the built-in exclusions.
+        if let Some(ext) = s
+            .temp_extensions
+            .iter()
+            .find(|e| s.is_excluded_extension(&e.to_lowercase()))
+        {
+            bail!("extensia „{ext}” este protejată și nu poate fi considerată temporară");
         }
         Ok(())
     }
@@ -155,6 +259,54 @@ mod tests {
     fn critical_above_warning_is_rejected() {
         let text = "[thresholds]\ndisk_warning_free_percent = 5\ndisk_critical_free_percent = 10\n";
         assert!(Config::from_toml_str(text).is_err());
+    }
+
+    #[test]
+    fn scoring_defaults_match_the_brief() {
+        let s = Scoring::default();
+        assert_eq!(
+            (
+                s.known_location,
+                s.temp_extension,
+                s.old_file,
+                s.generated_name
+            ),
+            (40, 20, 15, 10)
+        );
+        assert_eq!((s.safe_min, s.review_min, s.old_after_days), (80, 50, 90));
+        assert!(s.is_temp_extension(".ETL"));
+        assert!(s.is_excluded_extension(".kdbx"));
+    }
+
+    #[test]
+    fn scoring_weights_are_configurable() {
+        let text = "[scoring]\nknown_location = 50\ntemp_extensions = [\".tmp\", \".bak\"]\n";
+        let config = Config::from_toml_str(text).unwrap();
+        assert_eq!(config.scoring.known_location, 50);
+        assert!(config.scoring.is_temp_extension(".bak"));
+        assert!(!config.scoring.is_temp_extension(".log"));
+        assert_eq!(config.scoring.safe_min, 80);
+    }
+
+    #[test]
+    fn extra_exclusions_add_to_builtin_list() {
+        let config =
+            Config::from_toml_str("[scoring]\nextra_excluded_extensions = [\".dwg\"]\n").unwrap();
+        assert!(config.scoring.is_excluded_extension(".dwg"));
+        assert!(config.scoring.is_excluded_extension(".docx"));
+    }
+
+    #[test]
+    fn invalid_scoring_is_rejected() {
+        for text in [
+            "[scoring]\nsafe_min = 40\nreview_min = 50\n",
+            "[scoring]\nknown_location = 101\n",
+            "[scoring]\ntemp_extensions = [\"tmp\"]\n",
+            "[scoring]\ntemp_extensions = [\".zip\"]\n",
+            "[scoring]\nold_after_days = 0\n",
+        ] {
+            assert!(Config::from_toml_str(text).is_err(), "accepted: {text}");
+        }
     }
 
     #[test]
