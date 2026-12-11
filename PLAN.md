@@ -35,6 +35,8 @@ can call the cleanup pipeline directly. Module layout follows the brief:
 `rules`, `cleanup/{scanner,scoring,actions}`, `entropy`, `reminder`, `report`.
 Extra internal helpers: `monitor/powershell.rs` (run PowerShell with timeout,
 no window), `paths.rs` (AppData locations, allowlist and safety guard).
+A second binary, `src/bin/laptopcare-remind.rs`, is a windowless (GUI
+subsystem) build of `remind` for Task Scheduler, so no console window flashes.
 
 Every measurement is an `Option`/`"unknown"`-able value: a missing sensor, a
 failed PowerShell call or an unsupported query is reported as "necunoscut"
@@ -46,9 +48,11 @@ failed PowerShell call or an unsupported query is reported as "necunoscut"
 1. **No permanent deletion.** The only removal path is `trash::delete` in
    `cleanup/actions.rs`. No `std::fs::remove_*` anywhere in cleanup code.
    Before applying, the Recycle Bin registry settings are checked; if the bin is
-   disabled (`NukeOnDelete`), apply is refused. Files larger than the smallest
-   configured Recycle Bin capacity are skipped (Windows would otherwise
-   permanently delete files that do not fit).
+   disabled (`NukeOnDelete` or the `NoRecycleFiles` policy), apply is refused.
+   Files larger than half the smallest configured Recycle Bin capacity are
+   skipped (Windows would otherwise permanently delete files that do not fit),
+   and one run moves at most that much in total. Residual risk: a bin that is
+   already nearly full evicts its own oldest items.
 2. **Dry-run by default.** Deletion requires `--apply` AND (typing exactly `DA`
    or `--yes`). With `--apply` and no interactive terminal and no `--yes`, abort.
 3. **Allowlist only.** The allowlist is hard-coded (not configurable):

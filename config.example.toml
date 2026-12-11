@@ -1,0 +1,33 @@
+# LaptopCare configuration.
+# Copy this file to config.toml next to laptopcare.exe and change what you need.
+# Every key is optional: anything left out uses the built-in default shown here.
+# Unknown keys are rejected, so a typo is reported instead of silently ignored.
+
+[thresholds]
+ram_warning_percent = 85.0         # RAM used above this -> warning
+disk_warning_free_percent = 10.0   # free space below this -> warning
+disk_critical_free_percent = 5.0   # free space below this -> critical
+uptime_warning_days = 7            # no restart for longer -> warning
+startup_items_info_count = 5       # more enabled startup items -> info
+battery_wear_info_percent = 40.0   # battery wear above this -> info
+
+[scoring]
+# Points added to a file's safety score (each 0-100; the total is capped at 100).
+known_location = 40                # in an allowlisted temp/cache folder
+temp_extension = 20                # extension listed in temp_extensions
+old_file = 15                      # last modified more than old_after_days ago
+generated_name = 10                # name entropy above entropy_threshold
+old_after_days = 90
+entropy_threshold = 3.5            # bits per character, name without extension
+# Classes: score >= safe_min is "safe" (the only class ever deleted),
+# score >= review_min is "review", lower is "keep".
+# With the default weights the maximum is 85, so "safe" requires all four signals.
+safe_min = 80
+review_min = 50
+temp_extensions = [".tmp", ".log", ".etl", ".cache", ".dmp"]
+# Added to the built-in protected list (documents, archives, mailboxes, password
+# vaults, databases). The built-in list cannot be reduced.
+extra_excluded_extensions = []
+
+[reminder]
+interval_hours = 4                 # minimum time between two reminders (snooze is always 2 hours)

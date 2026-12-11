@@ -1,0 +1,14 @@
+{
+  "collected_at": null,
+  "system": {
+    "manufacturer": null, "model": null, "os_name": null, "os_version": null, "os_build": null,
+    "cpu_name": null, "cpu_logical_cores": null, "ram_total_bytes": null, "ram_used_bytes": null,
+    "uptime_seconds": null, "boot_time": null
+  },
+  "disks": [],
+  "storage_health": null,
+  "battery": { "present": null, "design_capacity_mwh": null, "full_charge_capacity_mwh": null },
+  "processes": { "by_memory": [], "by_cpu": [], "top_memory_app": null },
+  "startup_items": [],
+  "reboot": { "pending": null, "reasons": [] }
+}

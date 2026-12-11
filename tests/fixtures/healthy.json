@@ -1,0 +1,30 @@
+{
+  "collected_at": "2026-12-11T09:00:00+02:00",
+  "system": {
+    "manufacturer": "HP",
+    "model": "HP EliteBook 840 G9 Notebook PC",
+    "os_name": "Windows 11 Enterprise",
+    "os_version": "11 (22631)",
+    "os_build": "22631",
+    "cpu_name": "12th Gen Intel(R) Core(TM) i5-1245U",
+    "cpu_logical_cores": 12,
+    "ram_total_bytes": 17179869184,
+    "ram_used_bytes": 8589934592,
+    "uptime_seconds": 86400,
+    "boot_time": "2026-12-10T09:00:00+02:00"
+  },
+  "disks": [
+    { "mount_point": "C:\\", "total_bytes": 510000000000, "available_bytes": 200000000000, "removable": false }
+  ],
+  "storage_health": [
+    { "name": "SAMSUNG MZVL2512", "media_type": "SSD", "health_status": "Healthy",
+      "operational_status": ["OK"], "wear_percent": 3, "temperature_celsius": 38 }
+  ],
+  "battery": { "present": true, "design_capacity_mwh": 51300, "full_charge_capacity_mwh": 47000 },
+  "processes": { "by_memory": [], "by_cpu": [], "top_memory_app": null },
+  "startup_items": [
+    { "name": "OneDrive", "command": "C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe /background", "source": "HKCU Run", "enabled": true },
+    { "name": "SecurityHealth", "command": "%windir%\\system32\\SecurityHealthSystray.exe", "source": "HKLM Run", "enabled": null }
+  ],
+  "reboot": { "pending": false, "reasons": [] }
+}

@@ -336,6 +336,12 @@ mod tests {
     }
 
     #[test]
+    fn example_file_matches_defaults() {
+        let text = include_str!("../config.example.toml");
+        assert_eq!(Config::from_toml_str(text).unwrap(), Config::default());
+    }
+
+    #[test]
     fn explicit_missing_file_is_an_error() {
         assert!(load(Some(Path::new("definitely-missing-laptopcare.toml"))).is_err());
     }
