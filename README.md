@@ -1,0 +1,3 @@
+# README pentru hacaton
+
+## whatever
