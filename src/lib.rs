@@ -9,5 +9,6 @@ pub mod config;
 pub mod entropy;
 pub mod monitor;
 pub mod paths;
+pub mod reminder;
 pub mod report;
 pub mod rules;
